@@ -40,8 +40,8 @@ Import [this repository](https://github.com/Jenith-21/Creeds_da). Leave the Verc
 
 `vercel.json` already sets the install, the build, and the output folder:
 
-- Install: `npm ci --prefix frontend`
-- Build: `npm run build --prefix frontend`
+- Install: `cd frontend && npm ci`
+- Build: `cd frontend && npm run build`
 - Output: `frontend/dist`
 
 Do not set the Vercel root directory to `frontend`. That folder cannot see the sales files.
