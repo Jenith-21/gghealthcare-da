@@ -1,0 +1,403 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222.2 84% 4.9%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222.2 84% 4.9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  }
+}
+
+/* Apple-style typography */
+.apple-font {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', 'Roboto', sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.apple-title {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', 'Roboto', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Glassy iOS-like effects */
+.glass-effect {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.logo-shine {
+  position: relative;
+  display: inline-flex;
+  line-height: 0;
+  -webkit-mask-image: var(--logo-mask);
+  mask-image: var(--logo-mask);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.logo-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 42%,
+    rgba(255, 255, 255, 0.15) 48%,
+    rgba(236, 242, 248, 0.85) 50%,
+    rgba(255, 255, 255, 0.15) 52%,
+    transparent 58%,
+    transparent 100%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: logo-sheen 7s ease-in-out infinite;
+}
+
+@keyframes logo-sheen {
+  0% {
+    background-position: 120% 0;
+  }
+  22% {
+    background-position: -20% 0;
+  }
+  100% {
+    background-position: -20% 0;
+  }
+}
+
+.gradient-bg {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+}
+
+/* Smooth transitions. SVG is left alone so charts keep their axes. */
+*:not(svg):not(svg *) {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Optimized transitions for tab switching */
+.tab-transition {
+  transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+}
+
+.tab-enter {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.tab-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tab-exit {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tab-exit-active {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+/* Smooth scrolling for tab switching */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Enhanced tab switching animation */
+.tab-switch-animation {
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Focus styles for better accessibility - removed to avoid blue border */
+.nav-tab:focus {
+  outline: none;
+}
+
+/* Custom scrollbar for webkit browsers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* Navigation Styles */
+.nav-default {
+  background: #FFFAF4;
+  border-bottom: 1px solid #E7DDD0;
+  padding: 0.55rem 0;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-scrolled {
+  background: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  padding: 0.375rem 0;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  gap: 0.25rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+
+.nav-tab-default {
+  color: rgba(0, 0, 0, 0.7);
+}
+
+.nav-tab-scrolled {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.nav-tab-active {
+  background: transparent;
+  color: rgba(0, 0, 0, 1);
+  box-shadow: none;
+  border: none;
+  position: relative;
+}
+
+.nav-tab-scrolled.nav-tab-active {
+  background: transparent;
+  color: rgba(255, 255, 255, 1);
+  box-shadow: none;
+  border: none;
+}
+
+.nav-tab-inactive:hover {
+  background: transparent;
+  transform: translateY(-1px);
+  position: relative;
+}
+
+.nav-tab-scrolled.nav-tab-inactive:hover {
+  background: transparent;
+  color: rgba(255, 255, 255, 1);
+  transform: translateY(-1px);
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.nav-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0.3rem;
+  border: 1px solid transparent;
+  box-sizing: content-box;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-tab-active .nav-icon {
+  border-color: #968963;
+}
+
+.nav-tab-scrolled.nav-tab-active .nav-icon {
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+.nav-icon-default {
+  opacity: 1;
+  color: #8A8175;
+}
+
+.nav-icon-scrolled {
+  opacity: 0.7;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.nav-icon-active {
+  opacity: 1;
+  transform: none;
+  color: #8C6E3F;
+}
+
+.nav-icon-scrolled.nav-icon-active {
+  color: rgba(255, 255, 255, 1);
+}
+
+.nav-icon-inactive {
+  opacity: 1;
+  color: #8A8175;
+}
+
+.nav-icon-scrolled.nav-icon-inactive {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.nav-title {
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  font-weight: 500;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-title-default {
+  color: rgba(0, 0, 0, 0.7);
+}
+
+.nav-title-scrolled {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.nav-title-active {
+  color: #243044;
+  font-weight: 600;
+}
+
+.nav-title-scrolled.nav-title-active {
+  color: rgba(255, 255, 255, 1);
+}
+
+.nav-title-inactive {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.nav-title-scrolled.nav-title-inactive {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.nav-description {
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  font-weight: 400;
+  font-size: 0.625rem;
+  line-height: 0.875rem;
+  min-height: 0.875rem;
+  white-space: nowrap;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-description-default {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.nav-description-scrolled {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.nav-description-active {
+  color: rgba(0, 0, 0, 0.9);
+}
+
+.nav-description-scrolled.nav-description-active {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.nav-description-inactive {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.nav-description-scrolled.nav-description-inactive {
+  color: rgba(255, 255, 255, 0.6);
+}
