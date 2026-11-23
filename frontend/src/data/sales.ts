@@ -1,5 +1,5 @@
-import csvText from "../../../Creeds_Master_Sales_Lines_2024-01-01_to_2026-09-30.csv?raw"
-import reconciliationText from "../../../Invoice_Reconciliation.csv?raw"
+import csvText from "../../data/Creeds_Master_Sales_Lines_2024-01-01_to_2026-09-30.csv?raw"
+import reconciliationText from "../../data/Invoice_Reconciliation.csv?raw"
 import { displayCustomer, displayProduct } from "../lib/money"
 
 export const FINANCE_RE =

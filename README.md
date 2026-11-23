@@ -36,15 +36,13 @@ The production files are written to `frontend/dist`.
 
 ## Deploy on Vercel
 
-Import [this repository](https://github.com/Jenith-21/Creeds_da). Leave the Vercel root directory as the repository root. The sales files sit next to `frontend`, and the app bundles them at build time.
+Import [this repository](https://github.com/Jenith-21/Creeds_da) and set the root directory to `frontend`. The sales files are inside that folder, and the app bundles them at build time.
 
-`vercel.json` already sets the install, the build, and the output folder:
+`frontend/vercel.json` sets the install, the build, and the output folder:
 
-- Install: `cd frontend && npm ci`
-- Build: `cd frontend && npm run build`
-- Output: `frontend/dist`
-
-Do not set the Vercel root directory to `frontend`. That folder cannot see the sales files.
+- Install: `npm ci`
+- Build: `npm run build`
+- Output: `dist`
 
 ## Project Structure
 
