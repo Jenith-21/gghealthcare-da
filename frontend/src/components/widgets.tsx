@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { formatSignedNumber } from "../lib/money"
 
 export const GOLD = "#8B7E57"
@@ -40,6 +40,11 @@ export function Panel({
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-serif text-[20px] leading-snug text-ink sm:text-[22px]">{title}</h2>
         <div className="flex items-center gap-2">
+          {onClick ? (
+            <button type="button" className="border border-line px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-[#243044] hover:border-[#968963]" onClick={(event) => { event.stopPropagation(); onClick() }}>
+              Breakdown
+            </button>
+          ) : null}
           {badge ? <span className="rounded-sm border border-line px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-taupe">{badge}</span> : null}
           {aside && <p className="text-[12px] text-taupe">{aside}</p>}
         </div>
@@ -49,15 +54,12 @@ export function Panel({
   )
 }
 
-export function Chapter({ step, title, lede, children, id, badge }: { step?: string; title: string; lede?: string; children: ReactNode; id?: string; badge?: string }) {
+export function Chapter({ step, title, lede, children, id }: { step?: string; title: string; lede?: string; children: ReactNode; id?: string }) {
   return (
     <section id={id} className="scroll-mt-28 space-y-3">
       <div className="max-w-3xl">
         {step ? <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#968963]">{step}</p> : null}
-        <div className={`${step ? "mt-1 " : ""}flex flex-wrap items-baseline gap-2`}>
-          <h2 className="font-serif text-[26px] leading-tight text-ink">{title}</h2>
-          {badge ? <span className="rounded-sm border border-line px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-taupe">{badge}</span> : null}
-        </div>
+        <h2 className={`${step ? "mt-1 " : ""}font-serif text-[26px] leading-tight text-ink`}>{title}</h2>
         {lede && <p className="mt-2 text-[15px] leading-relaxed text-[#243044]">{lede}</p>}
       </div>
       {children}
@@ -72,43 +74,50 @@ export function KpiCard({
   caption,
   tone = "gold",
   badge,
+  hint,
   onCaption,
   onClick,
 }: {
   label: string
   value: string
-  lines: { text: string; direction: "up" | "down" | "flat"; good?: "up" | "down" }[]
+  lines: { text: string; direction: "up" | "down" | "flat"; good?: "up" | "down"; neutral?: boolean }[]
   caption: ReactNode
   tone?: "gold" | "red"
   badge?: string
+  hint?: string
   onCaption?: () => void
   onClick?: () => void
 }) {
   const border = tone === "red" ? "border-t-[#B4453A]" : "border-t-[#968963]"
+  const mark = badge ?? (onClick ? "Details" : undefined)
   return (
-    <article onClick={onClick} className={`flex min-h-[148px] flex-col border border-line border-t-[3px] bg-paper px-3 pb-3 pt-3 ${border} ${onClick ? "cursor-pointer" : ""}`}>
+    <article
+      onClick={onClick ? (event) => { event.stopPropagation(); onClick() } : undefined}
+      onKeyDown={onClick ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onClick() } } : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      role={onClick ? "button" : undefined}
+      className={`flex min-h-[148px] flex-col border border-line border-t-[3px] bg-paper px-3 pb-3 pt-3 ${border} ${onClick ? "cursor-pointer" : ""}`}
+    >
       <div className="flex items-start justify-between gap-2">
-        <p className={`text-[10px] font-medium uppercase leading-snug tracking-[0.08em] text-[#243044] ${onClick ? "underline decoration-[#D9CDB8] underline-offset-2" : ""}`}>{label}</p>
-        {badge ? <span className="shrink-0 rounded-sm border border-line px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-taupe">{badge}</span> : null}
+        <p title={hint} className="text-[10px] font-medium uppercase leading-snug tracking-[0.08em] text-[#243044]">{label}</p>
+        {mark ? <span className="shrink-0 rounded-sm border border-line px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-taupe">{mark}</span> : null}
       </div>
-      <p className={value.length > 40 ? "mt-3 text-[13px] leading-snug text-[#1A2332]" : "mt-3 font-serif text-[20px] leading-none text-[#1A2332] xl:text-[22px]"}>{value}</p>
+      <p className="mt-3 font-serif text-[20px] leading-none text-[#1A2332] xl:text-[22px]">{value}</p>
       <div className="mt-2 space-y-0.5">
         {lines.map((line) => (
-          <p key={line.text} className={`text-[11px] leading-snug ${deltaClass(line.direction, line.good ?? "up")}`}>
+          <p key={line.text} className={`text-[11px] leading-snug ${deltaClass(line.direction, line.good ?? "up", line.neutral)}`}>
             <span aria-hidden>{line.direction === "flat" ? "–" : line.direction === "up" ? "▲" : "▼"} </span>
             {line.text}
           </p>
         ))}
       </div>
-      {caption ? (
-        onCaption ? (
-          <button type="button" className="mt-auto pt-3 text-left text-[12px] leading-snug text-[#243044] underline decoration-[#968963] underline-offset-2" onClick={(event) => { event.stopPropagation(); onCaption() }}>
-            {caption}
-          </button>
-        ) : (
-          <p className="mt-auto pt-3 text-[12px] leading-snug text-taupe">{caption}</p>
-        )
-      ) : null}
+      {onCaption ? (
+        <button type="button" className="mt-auto pt-3 text-left text-[12px] leading-snug text-[#243044] underline decoration-[#968963] underline-offset-2" onClick={(event) => { event.stopPropagation(); onCaption() }}>
+          {caption}
+        </button>
+      ) : (
+        <p className="mt-auto pt-3 text-[12px] leading-snug text-taupe">{caption}</p>
+      )}
     </article>
   )
 }
@@ -118,8 +127,8 @@ export function deltaFrom(value: number | null, good: "up" | "down" = "up"): "up
   return value > 0 ? "up" : "down"
 }
 
-export function deltaClass(direction: "up" | "down" | "flat", good: "up" | "down" = "up"): string {
-  if (direction === "flat") return "text-taupe"
+export function deltaClass(direction: "up" | "down" | "flat", good: "up" | "down" = "up", neutral = false): string {
+  if (neutral || direction === "flat") return "text-taupe"
   const positive = direction === "up"
   const favourable = good === "up" ? positive : !positive
   return favourable ? "text-up" : "text-down"
@@ -148,9 +157,11 @@ export function Note({ soWhat, dataNote }: { soWhat: string; dataNote: string })
 export function ChartTip({
   label,
   rows,
+  note,
 }: {
   label: string
   rows: { name: string; value: string; color?: string }[]
+  note?: string
 }) {
   return (
     <div style={tipStyle} className="px-3 py-2">
@@ -160,6 +171,7 @@ export function ChartTip({
           {row.name}: {row.value}
         </p>
       ))}
+      {note ? <p className="mt-1 text-[#9A8B73]">{note}</p> : null}
     </div>
   )
 }
@@ -180,10 +192,15 @@ export function DataTable<T>({
   filename,
   search,
   onSearch,
+  showSearch,
+  emptyLabel = "No visits in this date range.",
   initialSort,
   initialAscending = false,
   onRow,
   rowMuted,
+  rowClass,
+  pinned,
+  onVisible,
 }: {
   rows: T[]
   columns: Column<T>[]
@@ -191,10 +208,15 @@ export function DataTable<T>({
   filename: string
   search?: string
   onSearch?: (value: string) => void
+  showSearch?: boolean
+  emptyLabel?: string
   initialSort?: string
   initialAscending?: boolean
   onRow?: (row: T) => void
   rowMuted?: (row: T) => boolean
+  rowClass?: (row: T) => string
+  pinned?: T
+  onVisible?: (rows: T[]) => void
 }) {
   const [internalSearch, setInternalSearch] = useState("")
   const [sortKey, setSortKey] = useState(initialSort ?? columns[0]?.key ?? "")
@@ -213,9 +235,12 @@ export function DataTable<T>({
     })
   }, [rows, query, sortKey, ascending, columns, searchText])
 
+  useEffect(() => { onVisible?.(visible) }, [visible, onVisible])
+
   const exportCsv = () => {
     const header = columns.map((column) => column.header)
-    const body = visible.map((row) => columns.map((column) => csvCell(column.csv ? column.csv(row) : column.sort(row))))
+    const exported = pinned && rows.length > 0 ? [...visible, pinned] : visible
+    const body = exported.map((row) => columns.map((column) => csvCell(column.csv ? column.csv(row) : column.sort(row))))
     const csv = [header, ...body].map((line) => line.join(",")).join("\n")
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" })
     const url = URL.createObjectURL(blob)
@@ -229,7 +254,7 @@ export function DataTable<T>({
   return (
     <div onClick={(event) => event.stopPropagation()}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        {rows.length > 20 ? (
+        {(showSearch ?? rows.length > 20) ? (
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -271,7 +296,7 @@ export function DataTable<T>({
             {visible.map((row, index) => {
               const muted = rowMuted?.(row) ?? false
               return (
-              <tr key={index} className={`border-t border-line bg-paper ${muted ? "text-taupe" : ""} ${onRow ? "cursor-pointer hover:bg-[#F4F2EC]" : ""}`} onClick={onRow ? () => onRow(row) : undefined}>
+              <tr key={index} role={onRow ? "button" : undefined} tabIndex={onRow ? 0 : undefined} className={`border-t border-line bg-paper ${muted ? "text-taupe" : ""} ${onRow ? "cursor-pointer hover:bg-[#F4F2EC]" : ""} ${rowClass?.(row) ?? ""}`} onClick={onRow ? () => onRow(row) : undefined} onKeyDown={onRow ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onRow(row) } } : undefined}>
                 {columns.map((column) => (
                   <td key={column.key} className={`px-3 py-2 align-top ${muted ? "text-taupe" : "text-ink"} ${column.align === "right" ? "text-right tabular-nums" : ""}`}>
                     {column.render(row)}
@@ -283,11 +308,22 @@ export function DataTable<T>({
             {!visible.length && (
               <tr>
                 <td colSpan={columns.length} className="px-3 py-6 text-center text-taupe">
-                  No rows match.
+                  {rows.length === 0 ? emptyLabel : "No rows match."}
                 </td>
               </tr>
             )}
           </tbody>
+          {pinned && rows.length > 0 ? (
+            <tfoot>
+              <tr className="font-medium">
+                {columns.map((column) => (
+                  <td key={column.key} className={`sticky bottom-0 border-t-2 border-line bg-[#F4F2EC] px-3 py-2 align-top text-ink ${column.align === "right" ? "text-right tabular-nums" : ""}`}>
+                    {column.render(pinned)}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          ) : null}
         </table>
       </div>
       <p className="mt-2 text-[12px] text-taupe">{visible.length.toLocaleString("en-GB")} rows</p>
