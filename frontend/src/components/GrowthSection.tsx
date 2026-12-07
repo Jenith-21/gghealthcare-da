@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import { ANNUAL_LIST_PRICE, ANNUAL_ONE_PAYMENT_BELOW, GROWTH_YEAR_1, GROWTH_YEAR_2, MONTHLY_LIST_PRICE, averageOrderValue, formatCount, formatMoney, formatPct, formatSignedPct, formatUkDate, getWhq, growthComparison, membershipReceivedExample, membershipReceivedForCustomer, retreatYearComparison, scopeByDate, type FlowMonth, type PayingPoint } from "../lib/whq-data"
+import { ANNUAL_LIST_PRICE, ANNUAL_ONE_PAYMENT_BELOW, GROWTH_YEAR_1, GROWTH_YEAR_2, MONTHLY_LIST_PRICE, averageOrderValue, formatCount, formatMoney, formatPct, formatSignedPct, formatUkDate, getWhq, giftedComplimentaryNote, growthComparison, membershipReceivedExample, membershipReceivedForCustomer, retreatYearComparison, scopeByDate, type FlowMonth, type PayingPoint } from "../lib/whq-data"
 import { useScope } from "../lib/whq-scope"
 import { WhqTip } from "./WhqTip"
 import { GOLD, GRID, NAVY, Panel, axisTick, deltaClass } from "./widgets"
@@ -170,7 +170,7 @@ export function GrowthSection() {
             </ResponsiveContainer>
           </div>
           <p className="mt-3 text-[12px] leading-relaxed text-taupe">
-            New paying is {formatCount(growth.newPaying)}: a Memberful sign-up after the 8 May 2026 migration, on Monthly or Annual. Lapsed is {formatCount(growth.lapsed)}: a Monthly or Annual plan that is no longer active, counted in the expiry month. The line is new minus lapsed. * Nov 2026 is a part month (export ends 27 Nov). Within Year 2 (May–Oct 2026): {formatCount(growth.newPayingYear2)} new vs {formatCount(growth.lapsedYear2)} lapsed.
+            New paying is {formatCount(growth.newPaying)}: a Memberful sign-up after the 8 May 2026 migration, on Monthly or Annual, with a recorded payment. Lapsed is {formatCount(growth.lapsed)}: a Monthly or Annual plan that is no longer active, counted in the expiry month, with a recorded payment. The line is new minus lapsed. * Nov 2026 is a part month (export ends 27 Nov). Within Year 2 (May–Oct 2026): {formatCount(growth.newPayingYear2)} new vs {formatCount(growth.lapsedYear2)} lapsed. New paying: {giftedComplimentaryNote(growth.newLeftOut)} Lapsed: {giftedComplimentaryNote(growth.lapsedLeftOut)}
           </p>
         </Panel>
       </div>

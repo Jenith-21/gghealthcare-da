@@ -120,6 +120,7 @@ export type LeadTime = { median: number | null; included: number; buckets: Booki
 export type PricePaidRow = { price: string; places: number; share: number | null; discount: number }
 export type RetreatsPerCustomer = { label: string; count: number }
 export type CategoryRow = { category: string; orders: number; revenue: number }
+export type ProductOrderRow = { product: string; category: string; orders: number; revenue: number }
 export type SegmentRow = {
   segment: string
   customers: number
@@ -781,8 +782,16 @@ export function revenueSegments(data: WhqData): SegmentRow[] {
   })
 }
 
+export function giftedComplimentaryNote(count: number): string {
+  return `${formatCount(count)} gifted/complimentary plans (no recorded payment) are left out.`
+}
+
 export function formerPayers(data: WhqData): Customer[] {
-  return data.customers.filter((customer) => customer.everPaidMember === true && !isPaidNow(customer))
+  return data.customers.filter((customer) => customer.everPaidMember === true && !isPaidNow(customer) && recordedMembershipSpend(customer) > 0)
+}
+
+export function formerPayersLeftOut(data: WhqData): number {
+  return data.customers.filter((customer) => customer.everPaidMember === true && !isPaidNow(customer) && recordedMembershipSpend(customer) <= 0).length
 }
 
 export function formerPayerMembershipRevenue(data: WhqData): number {
@@ -945,6 +954,26 @@ export function retreatPostcodeAreas(data: WhqData): NamedCount[] {
 
 export function topRetreatPostcodeAreas(data: WhqData, limit = 10): NamedCount[] {
   return retreatPostcodeAreas(data).slice(0, limit)
+}
+
+export function productOrderRows(data: WhqData): ProductOrderRow[] {
+  const groups = new Map<string, { categories: Set<string>; orders: number; revenue: number }>()
+  validOrders(data).forEach((order) => {
+    const product = order.product || "(No product)"
+    const current = groups.get(product) ?? { categories: new Set<string>(), orders: 0, revenue: 0 }
+    current.categories.add(order.category || "(No category)")
+    current.orders += 1
+    current.revenue += amount(order.netRevenue)
+    groups.set(product, current)
+  })
+  return [...groups.entries()]
+    .map(([product, value]) => ({
+      product,
+      category: [...value.categories].sort((left, right) => left.localeCompare(right)).join(", "),
+      orders: value.orders,
+      revenue: value.revenue,
+    }))
+    .sort((left, right) => right.revenue - left.revenue || right.orders - left.orders || left.product.localeCompare(right.product))
 }
 
 export function otherProductCategories(data: WhqData): CategoryRow[] {
@@ -1229,9 +1258,13 @@ function monthlyOnlyPayers(data: WhqData): { months: number; spend: number }[] {
 }
 
 function planLapse(data: WhqData, plan: "Monthly" | "Annual"): PlanLapseBar {
-  const people = data.customers.filter((customer) => customer.mfPlan === plan)
+  const people = data.customers.filter((customer) => customer.mfPlan === plan && recordedMembershipSpend(customer) > 0)
   const lapsed = people.filter((customer) => customer.mfActive === false).length
   return { plan, lapsed, total: people.length, share: share(lapsed, people.length), label: `${formatCount(lapsed)} / ${formatCount(people.length)}` }
+}
+
+export function planLapseLeftOut(data: WhqData): number {
+  return data.customers.filter((customer) => (customer.mfPlan === "Monthly" || customer.mfPlan === "Annual") && recordedMembershipSpend(customer) <= 0).length
 }
 
 export function monthlyMemberTenure(data: WhqData): MonthlyTenure {
@@ -1267,8 +1300,8 @@ export function monthlyTenureCaption(): string {
   return `Memberpress monthly-only payers, Feb 2024 – May 2026. Months = total spend ÷ ${formatMoney(MONTHLY_LIST_PRICE)}. History before Dec 2024 isn't in the export, so long-standing members are under-counted.`
 }
 
-export function planLapseCaption(): string {
-  return "Memberful, 8 May – 27 Nov 2026. Lapsed = plan no longer active."
+export function planLapseCaption(data: WhqData): string {
+  return `Memberful, 8 May – 27 Nov 2026. Lapsed means the plan is no longer active and has a recorded payment. ${giftedComplimentaryNote(planLapseLeftOut(data))}`
 }
 
 export function storyPlanValues(data: WhqData): StoryPlanBar[] {
@@ -1404,7 +1437,7 @@ export function storyFormerPayerBars(data: WhqData): StoryFormerBar[] {
 }
 
 export function storyFormerPayerCaption(data: WhqData): string {
-  return `${formatCount(formerPayers(data).length)} former payers by current membership. A former payer has paid for membership and is not paid now.`
+  return `${formatCount(formerPayers(data).length)} former payers by current membership. A former payer has a recorded membership payment and is not paid now. ${giftedComplimentaryNote(formerPayersLeftOut(data))}`
 }
 
 export function storyExpiryBars(data: WhqData): StoryExpiryBar[] {
@@ -1435,8 +1468,8 @@ export function storyGroupBars(data: WhqData): StoryGroupBar[] {
   }))
 }
 
-export function storyGroupCaption(): string {
-  return "Groups overlap; a customer can appear in more than one."
+export function storyGroupCaption(data: WhqData): string {
+  return `Groups overlap; a customer can appear in more than one. Former payers: ${giftedComplimentaryNote(formerPayersLeftOut(data))}`
 }
 
 function channelRate(data: WhqData, channel: string): number | null {
@@ -1496,7 +1529,7 @@ export function salesStory(data: WhqData): StorySection[] {
       title: "Value is concentrated, and it is leaking",
       paragraphs: [
         `Segment A is ${formatCount(segmentA?.customers ?? 0)} customers, ${formatPct(segmentA?.customerShare ?? null)} of customers and ${formatPct(segmentA?.revenueShare ?? null)} of customer revenue.`,
-        `${formatCount(formerPayers(data).length)} former payers are not paid now. Their membership spend is ${formatMoney(formerPayerMembershipRevenue(data))}.`,
+        `${formatCount(formerPayers(data).length)} former payers are not paid now. Their membership spend is ${formatMoney(formerPayerMembershipRevenue(data))}. ${giftedComplimentaryNote(formerPayersLeftOut(data))}`,
         `${formatCount(annualAutoRenewOff(data).length)} active annual members have auto-renew off, ${formatMoney(annualAutoRenewOffValue(data))} at list prices. ${formatCount(annualAutoRenewOffExpiringByFeb2027(data))} of them have an expiry on or before 28 Feb 2027.`,
       ],
     },
@@ -1505,7 +1538,8 @@ export function salesStory(data: WhqData): StorySection[] {
       title: "The largest groups to work with are already customers",
       paragraphs: groups.map((group) => {
         const spent = group.group === "Former payers" ? `${formatMoney(group.revenue)} total spend (membership + shop)` : `${formatMoney(group.revenue)} in total`
-        return `${group.group}: ${formatCount(group.customers)} customers, ${spent}, ${formatMoney(group.average ?? 0)} on average.`
+        const leftOut = group.group === "Former payers" ? ` ${giftedComplimentaryNote(formerPayersLeftOut(data))}` : ""
+        return `${group.group}: ${formatCount(group.customers)} customers, ${spent}, ${formatMoney(group.average ?? 0)} on average.${leftOut}`
       }),
     },
   ]
@@ -1527,7 +1561,7 @@ export function criticalFindings(data: WhqData): FindingCard[] {
       label: "Membership (risk)",
       paragraphs: [
         `${formatCount(activeMonthlyCount(data))} monthly and ${formatCount(activeAnnualCount(data))} annual memberships are active. ${formatCount(annualAutoRenewOff(data).length)} active annual memberships have auto-renew off, ${formatCount(annualAutoRenewOffExpiringByFeb2027(data))} with an expiry on or before 28 Feb 2027.`,
-        `${formatCount(formerPayers(data).length)} people have paid for membership before and are not paid now.`,
+        `${formatCount(formerPayers(data).length)} people have a recorded membership payment and are not paid now. ${giftedComplimentaryNote(formerPayersLeftOut(data))}`,
       ],
     },
     {
@@ -2170,11 +2204,11 @@ export function membershipKpis(data: WhqData, previous?: WhqData | null): Kpi[] 
   const asOfLabel = formatUkDate(asOf)
   const onDate = stock ? `On ${asOfLabel}` : `On ${formatUkDate(MEMBERSHIP_AS_OF)}`
   const previousEstimate = previousStock?.estimated ? " · est." : ""
-  const monthlyCount = stock ? stock.monthly.length : activeMonthlyCount(data)
-  const annualCount = stock ? stock.annual.length : activeAnnualCount(data)
+  const monthlyCount = stock ? stock.monthly.length : recorded.monthly
+  const annualCount = stock ? stock.annual.length : recorded.annual
   const runValue = stock ? listPriceValue(monthlyCount, annualCount) : recorded.value
   const previousRun = previousStock ? listPriceValue(previousStock.monthly.length, previousStock.annual.length) : null
-  const paying = stock ? monthlyCount + annualCount : paidNowCustomers(data).length
+  const paying = monthlyCount + annualCount
   const previousPaying = previousStock ? previousStock.monthly.length + previousStock.annual.length : null
   const showAutoRenew = asOf === MEMBERSHIP_AS_OF
   const signupsBlocked = signupsOutOfRange(data)
@@ -2202,7 +2236,7 @@ export function membershipKpis(data: WhqData, previous?: WhqData | null): Kpi[] 
       label: `Paying members on ${asOfLabel}`,
       value: formatCount(paying),
       lines: stock ? periodLines(paying, previousPaying, "count", "up", previousEstimate) : [{ text: `${formatCount(recorded.plans)} including ${formatCount(recorded.unpaid)} plans with no recorded payment`, direction: "flat" }],
-      caption: stock ? stockCaption(stock, "With a recorded payment") : "Monthly or annual, active",
+      caption: stock ? stockCaption(stock, "With a recorded payment") : "With a recorded payment",
       badge: onDate,
     },
     {
@@ -2218,7 +2252,7 @@ export function membershipKpis(data: WhqData, previous?: WhqData | null): Kpi[] 
       label: `Monthly on ${asOfLabel}`,
       value: formatCount(monthlyCount),
       lines: periodLines(monthlyCount, previousStock ? previousStock.monthly.length : null, "count", "up", previousEstimate),
-      caption: stock ? stockCaption(stock, "With a recorded payment") : "Current membership",
+      caption: stock ? stockCaption(stock, "With a recorded payment") : "With a recorded payment",
       badge: onDate,
     },
     {
@@ -2226,7 +2260,7 @@ export function membershipKpis(data: WhqData, previous?: WhqData | null): Kpi[] 
       label: `Annual on ${asOfLabel}`,
       value: formatCount(annualCount),
       lines: [...(showAutoRenew ? [{ text: `${formatCount(annualAutoRenewOff(data).length)} with auto-renew off`, direction: "flat" as const }] : []), ...periodLines(annualCount, previousStock ? previousStock.annual.length : null, "count", "up", previousEstimate)],
-      caption: stock ? stockCaption(stock, "With a recorded payment") : "Current membership",
+      caption: stock ? stockCaption(stock, "With a recorded payment") : "With a recorded payment",
       tone: showAutoRenew ? "red" : undefined,
       badge: onDate,
     },
@@ -2259,7 +2293,7 @@ export function membershipKpis(data: WhqData, previous?: WhqData | null): Kpi[] 
           label: "Former payers",
           value: formatCount(formerPayers(data).length),
           lines: [{ text: `${formatMoney(formerPayerMembershipRevenue(data))} membership revenue`, direction: "flat" }],
-          caption: "Paid before, not paid now",
+          caption: `Paid before, not paid now. ${giftedComplimentaryNote(formerPayersLeftOut(data))}`,
           tone: "red",
           badge: allTimeBadge(data),
         },
@@ -2403,7 +2437,7 @@ const RETARGET_SEGMENTS: RetargetSegmentSpec[] = [
     groupId: "win-back",
     label: "Lapsed since May 2026",
     action: "Win back, recent",
-    test: (customer) => customer.currentMembership === "Monthly - lapsed" || customer.currentMembership === "Annual - lapsed",
+    test: (customer) => (customer.currentMembership === "Monthly - lapsed" || customer.currentMembership === "Annual - lapsed") && recordedMembershipSpend(customer) > 0,
   },
   {
     id: "b2",
@@ -2638,7 +2672,7 @@ export function retargetDefinitions(data: WhqData): RetargetGuide {
     ["a2", `Memberful plan is Annual, the plan is active, auto-renew is off, and expiry is after ${renewal}. An empty expiry does not match.`],
     ["a3", `Current membership is Monthly - active, the customer was not migrated, and they were created on or after ${recent} (${formatCount(RETARGET.newDays)} days before the data end). An empty created date does not match.`],
     ["a4", `Paid now, no Memberpress login on or after ${loginBefore} (or no login on record), and no shop order or the last one is more than ${formatCount(RETARGET.quietDays)} days before the data end.`],
-    ["b1", "Current membership is Monthly - lapsed or Annual - lapsed."],
+    ["b1", `Current membership is Monthly - lapsed or Annual - lapsed, and membership spend is above £0. Membership spend is Memberpress total spent plus Memberful total spend. ${giftedComplimentaryNote(data.customers.filter((customer) => (customer.currentMembership === "Monthly - lapsed" || customer.currentMembership === "Annual - lapsed") && recordedMembershipSpend(customer) <= 0).length)}`],
     ["b2", "Current membership is Free and they have paid for membership before."],
     ["b3", "Current membership is Memberpress only (not migrated) and Memberpress total spent is above £0."],
     ["c1", `Current membership is Monthly - active and months paid are at least ${formatCount(RETARGET.loyalMonths)}. Months paid are Memberpress total spent plus Memberful total spend, divided by ${formatMoney(MONTHLY_LIST_PRICE)}, rounded.`],
@@ -2705,6 +2739,8 @@ export type GrowthComparison = {
   lapsed: number
   newPayingYear2: number
   lapsedYear2: number
+  newLeftOut: number
+  lapsedLeftOut: number
   excludedUnpaid: number
   payingMonths: PayingPoint[]
   flowMonths: FlowMonth[]
@@ -3185,9 +3221,23 @@ export function growthComparison(data: WhqData): GrowthComparison {
     payingPoint("2026-04", null, "gap"),
     ...monthsFrom("2026-05", "2026-10").map((month) => payingPoint(month, stockAt(data, endOfMonth(month), "memberful"), "exact")),
   ]
+  let newLeftOut = 0
+  let lapsedLeftOut = 0
   const flowMonths = monthsFrom("2026-05", "2026-11").map((month) => {
-    const newPaying = data.customers.filter((customer) => customer.mfMigrated === false && (customer.mfPlan === "Monthly" || customer.mfPlan === "Annual") && customer.mfCreated != null && customer.mfCreated.startsWith(month)).length
-    const lapsed = data.customers.filter((customer) => (customer.mfPlan === "Monthly" || customer.mfPlan === "Annual") && customer.mfActive === false && customer.mfExpiry != null && customer.mfExpiry.startsWith(month)).length
+    let newPaying = 0
+    let lapsed = 0
+    data.customers.forEach((customer) => {
+      if (customer.mfPlan !== "Monthly" && customer.mfPlan !== "Annual") return
+      const paid = recordedMembershipSpend(customer) > 0
+      if (customer.mfMigrated === false && customer.mfCreated != null && customer.mfCreated.startsWith(month)) {
+        if (paid) newPaying += 1
+        else newLeftOut += 1
+      }
+      if (customer.mfActive === false && customer.mfExpiry != null && customer.mfExpiry.startsWith(month)) {
+        if (paid) lapsed += 1
+        else lapsedLeftOut += 1
+      }
+    })
     const partMonth = month === "2026-11"
     return { month, label: partMonth ? `${shortMonthLabel(month)}*` : shortMonthLabel(month), newPaying, lapsed, net: newPaying - lapsed, partMonth }
   })
@@ -3214,6 +3264,8 @@ export function growthComparison(data: WhqData): GrowthComparison {
     lapsed,
     newPayingYear2: year2Flow.reduce((sum, month) => sum + month.newPaying, 0),
     lapsedYear2: year2Flow.reduce((sum, month) => sum + month.lapsed, 0),
+    newLeftOut,
+    lapsedLeftOut,
     excludedUnpaid: unpaidMemberfulPlans(data, GROWTH_YEAR_2.end),
     payingMonths,
     flowMonths,

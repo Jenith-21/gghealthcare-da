@@ -52,6 +52,7 @@ import {
   type LocationRow,
   type MonthlyTenureBucket,
   type PlanLapseBar,
+  type WhqData,
   type StorySignupMonth,
 } from "../../lib/whq-data"
 import { useWhq } from "../../lib/whq-scope"
@@ -296,7 +297,7 @@ function PayingCore() {
         <p className="mb-4 max-w-3xl text-[14px] leading-relaxed text-[#243044]">{monthlyTenureParagraph(tenure)}</p>
         <div className="grid gap-6 lg:grid-cols-2">
           <TenureMonths buckets={tenure.buckets} />
-          <PlanLapse bars={tenure.lapses} />
+          <PlanLapse bars={tenure.lapses} data={data} />
         </div>
       </Panel>
     </div>
@@ -338,7 +339,7 @@ function TenureMonths({ buckets }: { buckets: MonthlyTenureBucket[] }) {
   )
 }
 
-function PlanLapse({ bars }: { bars: PlanLapseBar[] }) {
+function PlanLapse({ bars, data }: { bars: PlanLapseBar[]; data: WhqData }) {
   return (
     <div>
       <h3 className="mb-2 font-serif text-[18px] leading-snug text-ink">Plans lapsed since May 2026: monthly vs annual</h3>
@@ -368,7 +369,7 @@ function PlanLapse({ bars }: { bars: PlanLapseBar[] }) {
           </ResponsiveContainer>
         </div>
       )}
-      <p className="mt-3 text-[12px] leading-relaxed text-taupe">{planLapseCaption()}</p>
+      <p className="mt-3 text-[12px] leading-relaxed text-taupe">{planLapseCaption(data)}</p>
     </div>
   )
 }
@@ -682,7 +683,7 @@ function Groups() {
   const open = useOpenBreakdown()
   const groups = storyGroupBars(data)
   return (
-    <ChartFrame title="Existing customer groups" caption={storyGroupCaption()} badge={allTimeBadge(data)}>
+    <ChartFrame title="Existing customer groups" caption={storyGroupCaption(data)} badge={allTimeBadge(data)}>
       {groups.length === 0 ? (
         <EmptyChart />
       ) : (

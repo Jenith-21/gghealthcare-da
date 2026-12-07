@@ -3,7 +3,7 @@ import { BookOpen, Scale, ShoppingBag, Users } from "lucide-react"
 import podDigitalLogo from "../assets/pod-digital-10-years.svg"
 import writersHqLogo from "../assets/writers-hq-logo.png"
 import headerImage from "../assets/capturnav3.png"
-import { FilterBar, useDateFilter } from "./FilterBar"
+import { FilterBar, useDateFilter, type AppTab } from "./FilterBar"
 import { getWhq, pageLede, previousWindow, scopeByDate } from "../lib/whq-data"
 import { WhqScopeProvider } from "../lib/whq-scope"
 import { BreakdownProvider } from "./BreakdownDialog"
@@ -12,9 +12,7 @@ import { MembershipTab } from "./tabs/MembershipTab"
 import { RetreatsTab } from "./tabs/RetreatsTab"
 import { CustomersTab } from "./tabs/CustomersTab"
 
-type TabId = "overview" | "membership" | "retreats" | "customers"
-
-const tabs: { id: TabId; name: string; tagline: string; icon: typeof BookOpen; title: string }[] = [
+const tabs: { id: AppTab; name: string; tagline: string; icon: typeof BookOpen; title: string }[] = [
   { id: "overview", name: "Overview", tagline: "Sales story", icon: BookOpen, title: "The sales story" },
   { id: "membership", name: "Membership", tagline: "Plans", icon: Users, title: "Membership" },
   { id: "retreats", name: "Retreats", tagline: "And products", icon: ShoppingBag, title: "Retreats & products" },
@@ -41,9 +39,9 @@ class TabBoundary extends React.Component<{ children: React.ReactNode; resetKey:
 }
 
 export const Dashboard: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabId>("overview")
   const [isScrolled, setIsScrolled] = useState(false)
   const dateFilter = useDateFilter()
+  const activeTab = dateFilter.tab
   const current = tabs.find((tab) => tab.id === activeTab) ?? tabs[0]
   const scope = useMemo(() => {
     const base = getWhq()
@@ -59,8 +57,8 @@ export const Dashboard: React.FC = () => {
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
 
-  const selectTab = (tab: TabId) => {
-    setActiveTab(tab)
+  const selectTab = (tab: AppTab) => {
+    dateFilter.selectTab(tab)
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
 

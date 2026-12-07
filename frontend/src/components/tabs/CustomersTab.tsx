@@ -3,7 +3,9 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import {
   averageBookingsByMembershipHistory,
   customerGroups,
+  formerPayersLeftOut,
   formatCount,
+  giftedComplimentaryNote,
   formatDecimal,
   formatMoney,
   formatMoneyCompact,
@@ -115,6 +117,7 @@ export function CustomersTab() {
       </div>
 
       <Panel title="Customer groups" badge={badge}>
+        <p className="mb-3 text-[14px] leading-relaxed text-[#243044]">Former payers: {giftedComplimentaryNote(formerPayersLeftOut(data))}</p>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <MultiSelect label="Segment" options={["A", "B", "C", "D"]} selected={selected} onChange={setSelected} />
           <ResetButton onClick={() => setSelected([])} />

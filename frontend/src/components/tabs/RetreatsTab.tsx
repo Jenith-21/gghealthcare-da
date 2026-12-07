@@ -9,7 +9,10 @@ import {
   formatPct,
   leadTimeCaption,
   otherProductCategories,
+  productOrderRows,
   retreatKpis,
+  shopOrderCount,
+  shopOrderRevenue,
   retreatLocationOptions,
   retreatPricePaid,
   retreatRevenueByLocation,
@@ -21,11 +24,12 @@ import {
   topRetreatPostcodeAreas,
   type CategoryRow,
   type LocationRow,
+  type ProductOrderRow,
   type NamedCount,
   type PricePaidRow,
   type ShopMonth,
 } from "../../lib/whq-data"
-import { breakdownBookingBucket, breakdownCategory, breakdownForKpi, breakdownLeadBucket, breakdownLocation, breakdownPostcode, breakdownPriceType, breakdownShopMonth } from "../../lib/whq-breakdown"
+import { breakdownBookingBucket, breakdownCategory, breakdownForKpi, breakdownLeadBucket, breakdownLocation, breakdownPostcode, breakdownPriceType, breakdownProduct, breakdownShopMonth } from "../../lib/whq-breakdown"
 import { useScope } from "../../lib/whq-scope"
 import { chartRow, useOpenBreakdown } from "../BreakdownDialog"
 import { PostcodeHeatMap } from "../PostcodeHeatMap"
@@ -82,6 +86,25 @@ export function RetreatsTab() {
             </BarChart>
           </ResponsiveContainer>
         </div>
+      </Panel>
+
+      <Panel title="Orders and revenue" aside="Every product">
+        <p className="mb-4 text-[14px] leading-relaxed text-[#243044]">
+          {formatCount(shopOrderCount(data))} valid shop orders, {formatMoney(shopOrderRevenue(data))} revenue. One row per product.
+        </p>
+        <DataTable
+          rows={productOrderRows(data)}
+          filename="orders-and-revenue.csv"
+          searchText={(row) => `${row.product} ${row.category}`}
+          initialSort="revenue"
+          onRow={(row) => open(breakdownProduct(data, row.product))}
+          columns={[
+            { key: "product", header: "Product", sort: (row: ProductOrderRow) => row.product, render: (row) => row.product },
+            { key: "category", header: "Category", sort: (row: ProductOrderRow) => row.category, render: (row) => row.category },
+            { key: "orders", header: "Orders", align: "right", sort: (row: ProductOrderRow) => row.orders, render: (row) => formatCount(row.orders) },
+            { key: "revenue", header: "Revenue", align: "right", sort: (row: ProductOrderRow) => row.revenue, render: (row) => formatMoney(row.revenue) },
+          ]}
+        />
       </Panel>
 
       <Panel title="Retreat revenue by location" aside="Blank locations stay unassigned">

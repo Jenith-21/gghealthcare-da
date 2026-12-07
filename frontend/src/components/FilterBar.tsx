@@ -2,6 +2,9 @@ import { useEffect, useState } from "react"
 import { formatWindow, previousWindow, type DateWindow } from "../lib/whq-data"
 
 export type DatePreset = "all" | "y1" | "y2" | "both" | "custom"
+export type AppTab = "overview" | "membership" | "retreats" | "customers"
+
+const TABS: AppTab[] = ["overview", "membership", "retreats", "customers"]
 
 const PRESETS: { id: DatePreset; label: string }[] = [
   { id: "all", label: "All time" },
@@ -45,19 +48,15 @@ export function useDateFilter() {
   const activePreset = preset
   const dateWindow = windowForPreset(activePreset, custom)
   const compare = dateWindow != null && params.get("compare") !== "0"
+  const rawTab = params.get("tab")
+  const tab: AppTab = TABS.includes(rawTab as AppTab) ? (rawTab as AppTab) : "overview"
 
   const selectPreset = (next: DatePreset) => {
     const paramsNext = new URLSearchParams(params)
-    if (next === "y2") {
-      paramsNext.delete("range")
+    paramsNext.set("range", next)
+    if (next !== "custom") {
       paramsNext.delete("from")
       paramsNext.delete("to")
-    } else {
-      paramsNext.set("range", next)
-      if (next !== "custom") {
-        paramsNext.delete("from")
-        paramsNext.delete("to")
-      }
     }
     write(paramsNext)
   }
@@ -74,14 +73,24 @@ export function useDateFilter() {
 
   const setCompare = (on: boolean) => {
     const paramsNext = new URLSearchParams(params)
-    if (on) paramsNext.delete("compare")
-    else paramsNext.set("compare", "0")
+    paramsNext.set("compare", on ? "1" : "0")
     write(paramsNext)
   }
 
-  const reset = () => write(new URLSearchParams())
+  const selectTab = (next: AppTab) => {
+    const paramsNext = new URLSearchParams(params)
+    paramsNext.set("tab", next)
+    write(paramsNext)
+  }
 
-  return { preset: activePreset, window: dateWindow, compare, custom, selectPreset, setCustom, setCompare, reset, filtered: dateWindow != null, rangeLabel: formatWindow(dateWindow) }
+  const reset = () => {
+    const paramsNext = new URLSearchParams()
+    const currentTab = params.get("tab")
+    if (currentTab) paramsNext.set("tab", currentTab)
+    write(paramsNext)
+  }
+
+  return { preset: activePreset, window: dateWindow, compare, custom, selectPreset, setCustom, setCompare, reset, filtered: dateWindow != null, rangeLabel: formatWindow(dateWindow), tab, selectTab }
 }
 
 export function FilterBar({

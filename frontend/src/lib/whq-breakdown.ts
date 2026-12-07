@@ -24,6 +24,8 @@ import {
   payingStockOn,
   formerPayerMembershipRevenue,
   formerPayers,
+  formerPayersLeftOut,
+  giftedComplimentaryNote,
   membershipRevenue,
   recordedActiveCustomers,
   recordedPayingStock,
@@ -348,11 +350,11 @@ function memberPopulation(data: WhqData, plan: string): Customer[] {
 }
 
 function annualActive(data: WhqData): Customer[] {
-  return data.customers.filter((customer) => customer.currentMembership === "Annual - active")
+  return recordedActiveCustomers(data, "Annual")
 }
 
 function monthlyActive(data: WhqData): Customer[] {
-  return data.customers.filter((customer) => customer.currentMembership === "Monthly - active")
+  return recordedActiveCustomers(data, "Monthly")
 }
 
 function programmeOrders(data: WhqData): Order[] {
@@ -1539,6 +1541,11 @@ export function breakdownCategory(data: WhqData, category: string): Breakdown {
   return monthBreakdown(categoryOrders(data, category), category, `${orderNote(data)} Valid shop orders in ${category}, by order month.`)
 }
 
+export function breakdownProduct(data: WhqData, product: string): Breakdown {
+  const orders = validOrders(data).filter((order) => (order.product || "(No product)") === product)
+  return monthBreakdown(orders, product, `${orderNote(data)} Valid shop orders for ${product}, by order month.`)
+}
+
 export function breakdownChannel(data: WhqData, channel: string): Breakdown {
   const people = newSignups(data).filter((customer) => (customer.acquisitionChannel || NO_ANSWER) === channel)
   return pack({
@@ -1817,11 +1824,11 @@ function breakdownPaidNow(data: WhqData): Breakdown {
     })),
   ]
   return pack({
-    title: "Paid now (27 Nov 2026)",
-    note: `${statusNote(data)} Monthly-active and annual-active customers. Annual is split by the auto-renew flag on those annual-active customers. The customer column sums to paid now.`,
+    title: "Paying members (27 Nov 2026)",
+    note: `${statusNote(data)} Only plans with a recorded payment. Annual is split by the auto-renew flag on those customers. ${formatCount(recordedPayingStock(data).plans)} including ${formatCount(recordedPayingStock(data).unpaid)} plans with no recorded payment.`,
     kpis: [
-      kpi("Paid now (27 Nov 2026)", formatCount(monthly.length + annual.length), formatPct(share(monthly.length + annual.length, data.customers.length)) + " of customers"),
-      kpi("Monthly", formatCount(monthly.length), "Current membership"),
+      kpi("Paying members (27 Nov 2026)", formatCount(monthly.length + annual.length), formatPct(share(monthly.length + annual.length, data.customers.length)) + " of customers"),
+      kpi("Monthly", formatCount(monthly.length), "With a recorded payment"),
       kpi("Annual", formatCount(annual.length), `${formatCount(annual.filter((customer) => customer.mfAutoRenew === false).length)} with auto-renew off`),
     ],
     columns: [{ ...moneyColumns.part, header: "Group" }, moneyColumns.customers, moneyColumns.share, { ...moneyColumns.revenue, header: "List-price value" }],
@@ -1920,10 +1927,10 @@ function breakdownActiveMonthly(data: WhqData): Breakdown {
   const people = monthlyActive(data)
   const revenue = people.reduce((sum, customer) => sum + amount(customer.totalRevenue), 0)
   return pack({
-    title: "Monthly, active",
-    note: `${statusNote(data)} Customers whose current membership is Monthly - active, by total-revenue segment. List-price run-rate for this group is ${formatMoney(people.length * MONTHLY_LIST_PRICE * 12)}.`,
+    title: "Monthly, paying",
+    note: `${statusNote(data)} Customers paid now on Monthly with a recorded payment, by total-revenue segment. List-price run-rate for this group is ${formatMoney(people.length * MONTHLY_LIST_PRICE * 12)}.`,
     kpis: [
-      kpi("Customers", formatCount(people.length), "Monthly, active"),
+      kpi("Customers", formatCount(people.length), "With a recorded payment"),
       kpi("Run-rate", formatMoney(people.length * MONTHLY_LIST_PRICE * 12), "Count times £20 times 12"),
       kpi("Total revenue", formatMoney(revenue), "On these customers"),
       kpi("Retreat customers", formatCount(people.filter((customer) => customer.isRetreatCustomer === true).length), "Lifetime retreat flag"),
@@ -1942,10 +1949,10 @@ function breakdownActiveAnnual(data: WhqData): Breakdown {
   const people = annualActive(data)
   const groups = autoRenewGroups(people)
   return pack({
-    title: "Annual, active",
-    note: `${statusNote(data)} Customers whose current membership is Annual - active, split by auto-renew. List price is £190 each. The published auto-renew-off count uses Memberful plan, active flag and auto-renew off, which is ${formatCount(annualAutoRenewOff(data).length)} customers.`,
+    title: "Annual, paying",
+    note: `${statusNote(data)} Customers paid now on Annual with a recorded payment, split by auto-renew. List price is £190 each. The published auto-renew-off count uses Memberful plan, active flag and auto-renew off, which is ${formatCount(annualAutoRenewOff(data).length)} customers.`,
     kpis: [
-      kpi("Customers", formatCount(people.length), "Annual, active"),
+      kpi("Customers", formatCount(people.length), "With a recorded payment"),
       kpi("Run-rate", formatMoney(people.length * ANNUAL_LIST_PRICE), "Count times £190"),
       kpi("Auto-renew off", formatCount(people.filter((customer) => customer.mfAutoRenew === false).length), "On these annual-active customers"),
       kpi("Expire by 28 Feb 2027", formatCount(people.filter((customer) => customer.mfAutoRenew === false && customer.mfExpiry != null && customer.mfExpiry <= AUTO_RENEW_CUTOFF).length), "Auto-renew off"),
@@ -2013,7 +2020,7 @@ function breakdownFormerPayers(data: WhqData): Breakdown {
   const rows = statusRows(groupStatus(people), (customer) => amount(customer.membershipRevenue), people.length, membership).filter((row) => (row.customers ?? 0) > 0)
   return pack({
     title: "Former payers",
-    note: `${customerNote(data)} People who have paid for membership and are not paid now, by current membership. Membership revenue sums to ${formatMoney(membership)}.`,
+    note: `${customerNote(data)} People with a recorded membership payment who are not paid now, by current membership. Membership revenue sums to ${formatMoney(membership)}. ${giftedComplimentaryNote(formerPayersLeftOut(data))}`,
     kpis: [
       kpi("Former payers", formatCount(people.length), "Paid before, not paid now"),
       kpi("Membership revenue", formatMoney(membership), "Lifetime"),
