@@ -1,69 +1,24 @@
-import React, { useEffect, useState } from "react"
-import { Activity, BookOpen, Factory, Filter, Scale, ShoppingBag, Users } from "lucide-react"
+import React, { useEffect, useMemo, useState } from "react"
+import { BookOpen, Scale, ShoppingBag, Users } from "lucide-react"
 import podDigitalLogo from "../assets/pod-digital-10-years.svg"
-import creedsLogo from "../assets/creeds-logo.png"
+import writersHqLogo from "../assets/writers-hq-logo.png"
 import headerImage from "../assets/capturnav3.png"
-import { SalesProvider, useSales } from "../data/SalesContext"
-import { DEFAULT_FILTERS, type DashboardModel, type TabId } from "../data/sales"
-import { pctChange } from "../lib/money"
-import { FilterBar } from "./FilterBar"
-import { FindingModal } from "./FindingModal"
+import { FilterBar, useDateFilter } from "./FilterBar"
+import { getWhq, pageLede, previousWindow, scopeByDate } from "../lib/whq-data"
+import { WhqScopeProvider } from "../lib/whq-scope"
+import { BreakdownProvider } from "./BreakdownDialog"
 import { OverviewTab } from "./tabs/OverviewTab"
-import { StoryTab } from "./tabs/StoryTab"
-import { SalesQualityTab } from "./tabs/SalesQualityTab"
-import { CustomerHealthTab } from "./tabs/CustomerHealthTab"
-import { ProductsTab } from "./tabs/ProductsTab"
-import { EquipmentTab } from "./tabs/EquipmentTab"
+import { MembershipTab } from "./tabs/MembershipTab"
+import { RetreatsTab } from "./tabs/RetreatsTab"
+import { CustomersTab } from "./tabs/CustomersTab"
 
-const tabs: { id: TabId; name: string; tagline: string; icon: typeof Activity; title: string; takeaway: string }[] = [
-  {
-    id: "story",
-    name: "Sales story",
-    icon: BookOpen,
-    tagline: "Two businesses",
-    title: "The sales story",
-    takeaway: "",
-  },
-  {
-    id: "overview",
-    name: "Overview",
-    icon: Activity,
-    tagline: "Fewer orders",
-    title: "Fewer orders, not smaller ones",
-    takeaway: "January–September sales moved with the number of invoices. The average order held.",
-  },
-  {
-    id: "quality",
-    name: "Sales quality",
-    icon: Scale,
-    tagline: "Ten invoices",
-    title: "Ten invoices, a quarter of sales",
-    takeaway: "One in four pounds of 2026 sales came from just 10 invoices. Judge the year on the run-rate, not the headline.",
-  },
-  {
-    id: "customers",
-    name: "Customer health",
-    icon: Users,
-    tagline: "Who to call",
-    title: "A named list to call",
-    takeaway: "Creeds is losing customers faster than it wins them, and the regulars who have gone quiet are a named list.",
-  },
-  {
-    id: "products",
-    name: "Products & pricing",
-    icon: ShoppingBag,
-    tagline: "Not the price",
-    title: "Price is not the leak",
-    takeaway: "Realised prices kept pace with inflation. Volumes on the key commodity lines did not.",
-  },
-  {
-    id: "equipment",
-    name: "Equipment & cross-sell",
-    icon: Factory,
-    tagline: "The reorder",
-    title: "Half the machines never come back",
-    takeaway: "Every second machine buyer never orders sundries in the following year.",
-  },
+type TabId = "overview" | "membership" | "retreats" | "customers"
+
+const tabs: { id: TabId; name: string; tagline: string; icon: typeof BookOpen; title: string }[] = [
+  { id: "overview", name: "Overview", tagline: "Sales story", icon: BookOpen, title: "The sales story" },
+  { id: "membership", name: "Membership", tagline: "Plans", icon: Users, title: "Membership" },
+  { id: "retreats", name: "Retreats", tagline: "And products", icon: ShoppingBag, title: "Retreats & products" },
+  { id: "customers", name: "Customers", tagline: "Value", icon: Scale, title: "Customer value" },
 ]
 
 class TabBoundary extends React.Component<{ children: React.ReactNode; resetKey: string }, { error: string | null }> {
@@ -85,51 +40,18 @@ class TabBoundary extends React.Component<{ children: React.ReactNode; resetKey:
   }
 }
 
-export const Dashboard: React.FC = () => (
-  <SalesProvider>
-    <DashboardFrame />
-  </SalesProvider>
-)
-
-function orderHeadline(ordersChange: number | null, aovChange: number | null): string {
-  const move = (value: number | null) => (value == null || Math.abs(value) < 0.5 ? "flat" : value < 0 ? "down" : "up")
-  const orders = move(ordersChange)
-  const aov = move(aovChange)
-  if (orders === "down" && aov !== "down") return "Fewer orders, not smaller ones"
-  if (orders === "down") return "Fewer orders, and smaller ones"
-  if (orders === "up" && aov === "down") return "More orders, but each one is smaller"
-  if (orders === "up") return "More orders, and larger ones"
-  if (aov === "down") return "The same number of orders, each one smaller"
-  if (aov === "up") return "The same number of orders, each one larger"
-  return "Orders and the average order are steady"
-}
-
-function overviewCopy(model: DashboardModel): { title: string; takeaway: string } {
-  if (model.overall) {
-    return {
-      title: "The whole register",
-      takeaway: "",
-    }
-  }
-  const current = model.focusYear
-  const previous = model.baseYear
-  return {
-    title: orderHeadline(pctChange(current.orders, previous.orders), pctChange(current.aov, previous.aov)),
-    takeaway: "",
-  }
-}
-
-function DashboardFrame() {
-  const { tab: activeTab, openTab, filters, model } = useSales()
+export const Dashboard: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<TabId>("overview")
   const [isScrolled, setIsScrolled] = useState(false)
-  const [filtersOpen, setFiltersOpen] = useState(false)
-  const filtersChanged =
-    filters.compare !== DEFAULT_FILTERS.compare ||
-    filters.invoiceSize !== DEFAULT_FILTERS.invoiceSize ||
-    filters.includeFinance !== DEFAULT_FILTERS.includeFinance ||
-    filters.includeInterfood !== DEFAULT_FILTERS.includeInterfood
+  const dateFilter = useDateFilter()
   const current = tabs.find((tab) => tab.id === activeTab) ?? tabs[0]
-  const story = activeTab === "overview" ? overviewCopy(model) : { title: current.title, takeaway: current.takeaway }
+  const scope = useMemo(() => {
+    const base = getWhq()
+    const data = scopeByDate(base, dateFilter.window)
+    const prior = dateFilter.compare ? previousWindow(dateFilter.window) : null
+    return { data, previous: prior ? scopeByDate(base, prior) : null, filtered: dateFilter.filtered, rangeLabel: dateFilter.rangeLabel }
+  }, [dateFilter.window, dateFilter.compare, dateFilter.filtered, dateFilter.rangeLabel])
+  const lede = pageLede(scope.data, activeTab)
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50)
@@ -138,7 +60,7 @@ function DashboardFrame() {
   }, [])
 
   const selectTab = (tab: TabId) => {
-    openTab(tab)
+    setActiveTab(tab)
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
@@ -150,17 +72,18 @@ function DashboardFrame() {
       >
         <div className="absolute inset-0 bg-black/40"></div>
         <div className="relative z-10 px-6 lg:px-10">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <span className="logo-shine" style={{ ["--logo-mask" as string]: `url(${podDigitalLogo})` }}>
               <img src={podDigitalLogo} alt="Pod Digital Logo" className="h-12 w-auto" />
             </span>
-            <img src={creedsLogo} alt="Creeds Logo" className="h-8 w-auto" />
+            <img src={writersHqLogo} alt="Writers' HQ" className="h-12 w-auto sm:h-14" />
           </div>
         </div>
       </header>
 
+      <div className="sticky top-0 z-40">
       <nav
-        className={`sticky top-0 z-40 transition-all duration-700 ease-in-out ${isScrolled ? "nav-scrolled" : "nav-default"}`}
+        className={`transition-all duration-700 ease-in-out ${isScrolled ? "nav-scrolled" : "nav-default"}`}
         style={isScrolled ? { backgroundImage: `url(${headerImage})`, backgroundSize: "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat" } : {}}
       >
         {isScrolled && <div className="absolute inset-0 bg-black/40 transition-opacity duration-700 ease-in-out"></div>}
@@ -187,41 +110,36 @@ function DashboardFrame() {
           </div>
         </div>
       </nav>
+      <FilterBar
+        preset={dateFilter.preset}
+        custom={dateFilter.custom}
+        compare={dateFilter.compare}
+        filtered={dateFilter.filtered}
+        rangeLabel={dateFilter.rangeLabel}
+        dateWindow={dateFilter.window}
+        onPreset={dateFilter.selectPreset}
+        onCustom={dateFilter.setCustom}
+        onCompare={dateFilter.setCompare}
+        onReset={dateFilter.reset}
+      />
+      </div>
 
+      <WhqScopeProvider value={scope}>
+      <BreakdownProvider resetKey={`${activeTab}|${dateFilter.rangeLabel}|${dateFilter.window?.start ?? ""}|${dateFilter.window?.end ?? ""}`}>
       <main className="space-y-4 px-4 py-6 lg:px-10">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="font-serif text-[32px] leading-tight text-ink">{story.title}</h1>
-            {story.takeaway && <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-[#243044]">{story.takeaway}</p>}
-          </div>
-          {activeTab !== "story" && <div className="relative shrink-0">
-            <button
-              type="button"
-              aria-label="Filters"
-              aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen((open) => !open)}
-              className={`relative grid h-9 w-9 place-items-center border bg-paper ${filtersOpen ? "border-[#968963] text-[#968963]" : "border-line text-[#243044]"}`}
-            >
-              <Filter className="h-4 w-4" strokeWidth={1.75} />
-              {filtersChanged && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#8B7E57]" />}
-            </button>
-            {filtersOpen && (
-              <div className="absolute right-0 top-11 z-30">
-                <FilterBar />
-              </div>
-            )}
-          </div>}
+        <div>
+          <h1 className="font-serif text-[32px] leading-tight text-ink">{current.title}</h1>
+          <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-[#243044]">{lede}</p>
         </div>
-        <FindingModal />
         <TabBoundary resetKey={activeTab}>
-          {activeTab === "story" && <StoryTab />}
-          {activeTab === "overview" && <OverviewTab />}
-          {activeTab === "quality" && <SalesQualityTab />}
-          {activeTab === "customers" && <CustomerHealthTab />}
-          {activeTab === "products" && <ProductsTab />}
-          {activeTab === "equipment" && <EquipmentTab />}
+          {activeTab === "overview" && <OverviewTab onOpenCustomers={() => selectTab("customers")} />}
+          {activeTab === "membership" && <MembershipTab />}
+          {activeTab === "retreats" && <RetreatsTab />}
+          {activeTab === "customers" && <CustomersTab />}
         </TabBoundary>
       </main>
+      </BreakdownProvider>
+      </WhqScopeProvider>
     </div>
   )
 }

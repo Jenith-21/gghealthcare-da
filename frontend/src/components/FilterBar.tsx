@@ -1,57 +1,179 @@
-import { DEFAULT_FILTERS, compareWindow, type InvoiceSize, type YearCompare } from "../data/sales"
-import { useSales } from "../data/SalesContext"
+import { useEffect, useState } from "react"
+import { formatWindow, previousWindow, type DateWindow } from "../lib/whq-data"
 
-const compares: YearCompare[] = ["overall", "2026-2025", "2026-2024", "2025-2024", "2025-2024-full"]
+export type DatePreset = "all" | "y1" | "y2" | "both" | "custom"
 
-export function FilterBar() {
-  const { filters, setFilters } = useSales()
+const PRESETS: { id: DatePreset; label: string }[] = [
+  { id: "all", label: "All time" },
+  { id: "y1", label: "Nov 2024 – Oct 2025" },
+  { id: "y2", label: "Nov 2025 – Oct 2026" },
+  { id: "both", label: "Nov 2024 – Oct 2026" },
+]
+
+export function windowForPreset(preset: DatePreset, custom: DateWindow): DateWindow | null {
+  if (preset === "all") return null
+  if (preset === "y1") return { start: "2024-11-01", end: "2025-10-31" }
+  if (preset === "y2") return { start: "2025-11-01", end: "2026-10-31" }
+  if (preset === "both") return { start: "2024-11-01", end: "2026-10-31" }
+  if (custom.start && custom.end && custom.start > custom.end) return { start: custom.end, end: custom.start }
+  if (!custom.start && !custom.end) return null
+  return custom
+}
+
+function readParams(): URLSearchParams {
+  return new URLSearchParams(window.location.search)
+}
+
+export function useDateFilter() {
+  const [params, setParams] = useState(readParams)
+
+  useEffect(() => {
+    const onPop = () => setParams(readParams())
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [])
+
+  const write = (next: URLSearchParams) => {
+    const query = next.toString()
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`)
+    setParams(new URLSearchParams(next))
+  }
+
+  const rawPreset = params.get("range") as DatePreset | null
+  const preset: DatePreset = rawPreset && (PRESETS.some((item) => item.id === rawPreset) || rawPreset === "custom") ? rawPreset : "y2"
+  const custom = { start: params.get("from"), end: params.get("to") }
+  const activePreset = preset
+  const dateWindow = windowForPreset(activePreset, custom)
+  const compare = dateWindow != null && params.get("compare") !== "0"
+
+  const selectPreset = (next: DatePreset) => {
+    const paramsNext = new URLSearchParams(params)
+    if (next === "y2") {
+      paramsNext.delete("range")
+      paramsNext.delete("from")
+      paramsNext.delete("to")
+    } else {
+      paramsNext.set("range", next)
+      if (next !== "custom") {
+        paramsNext.delete("from")
+        paramsNext.delete("to")
+      }
+    }
+    write(paramsNext)
+  }
+
+  const setCustom = (start: string, end: string) => {
+    const paramsNext = new URLSearchParams(params)
+    paramsNext.set("range", "custom")
+    if (start) paramsNext.set("from", start)
+    else paramsNext.delete("from")
+    if (end) paramsNext.set("to", end)
+    else paramsNext.delete("to")
+    write(paramsNext)
+  }
+
+  const setCompare = (on: boolean) => {
+    const paramsNext = new URLSearchParams(params)
+    if (on) paramsNext.delete("compare")
+    else paramsNext.set("compare", "0")
+    write(paramsNext)
+  }
+
+  const reset = () => write(new URLSearchParams())
+
+  return { preset: activePreset, window: dateWindow, compare, custom, selectPreset, setCustom, setCompare, reset, filtered: dateWindow != null, rangeLabel: formatWindow(dateWindow) }
+}
+
+export function FilterBar({
+  preset,
+  custom,
+  compare,
+  filtered,
+  rangeLabel,
+  dateWindow,
+  onPreset,
+  onCustom,
+  onCompare,
+  onReset,
+}: {
+  preset: DatePreset
+  custom: DateWindow
+  compare: boolean
+  filtered: boolean
+  rangeLabel: string
+  dateWindow: DateWindow | null
+  onPreset: (preset: DatePreset) => void
+  onCustom: (start: string, end: string) => void
+  onCompare: (on: boolean) => void
+  onReset: () => void
+}) {
   return (
-    <div className="flex w-[min(420px,calc(100vw-2rem))] flex-col gap-2 border border-line bg-paper p-3 shadow-[0_8px_24px_rgba(26,26,26,0.08)]">
-      <label className="flex flex-col gap-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#243044]">
-        Period
-        <select
-          value={filters.compare}
-          onChange={(event) => setFilters({ compare: event.target.value as YearCompare })}
-          className="border border-line bg-paper px-3 py-2 text-[13px] font-normal normal-case tracking-normal text-ink outline-none"
-        >
-          {compares.map((option) => (
-            <option key={option} value={option}>
-              {option === "overall" ? `Overall · ${compareWindow(option)}` : compareWindow(option)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#243044]">
-        Invoices
-        <select
-          value={filters.invoiceSize}
-          onChange={(event) => setFilters({ invoiceSize: event.target.value as InvoiceSize })}
-          className="border border-line bg-paper px-3 py-2 text-[13px] font-normal normal-case tracking-normal text-ink outline-none"
-        >
-          <option value="all">All invoices</option>
-          <option value="big">Only big invoices</option>
-          <option value="small">Only small invoices</option>
-        </select>
-        <span className="text-[12px] font-normal normal-case tracking-normal text-taupe">Big means the invoice adds up to £20,000 or more. A machine can sit on a smaller invoice.</span>
-      </label>
-      <Toggle label="Include finance houses" pressed={filters.includeFinance} onClick={() => setFilters({ includeFinance: !filters.includeFinance })} />
-      <Toggle label="Include Interfood" pressed={filters.includeInterfood} onClick={() => setFilters({ includeInterfood: !filters.includeInterfood })} />
-      <button type="button" className="self-start px-1 py-1 text-[13px] text-taupe underline decoration-[#D9CDB8] underline-offset-2" onClick={() => setFilters(DEFAULT_FILTERS)}>
-        Reset
-      </button>
+    <div className="border-b border-line bg-cream px-4 py-3 lg:px-10">
+      <div className="flex flex-wrap items-center gap-2">
+        {PRESETS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onPreset(item.id)}
+            className={`border px-2.5 py-1 text-[12px] ${preset === item.id ? "border-[#8B7E57] bg-paper text-ink" : "border-line bg-transparent text-[#243044]"}`}
+          >
+            {item.label}
+          </button>
+        ))}
+        <label className="flex items-center gap-1 text-[12px] text-[#243044]">
+          <span>From</span>
+          <input type="date" value={custom.start ?? ""} onChange={(event) => onCustom(event.target.value, custom.end ?? "")} className="border border-line bg-paper px-1.5 py-1 text-[12px]" />
+        </label>
+        <label className="flex items-center gap-1 text-[12px] text-[#243044]">
+          <span>To</span>
+          <input type="date" value={custom.end ?? ""} onChange={(event) => onCustom(custom.start ?? "", event.target.value)} className="border border-line bg-paper px-1.5 py-1 text-[12px]" />
+        </label>
+        <label className={`flex items-center gap-1.5 text-[12px] ${filtered ? "text-[#243044]" : "text-taupe"}`} title={filtered ? "Shows up and down arrows against the previous period of the same length" : "Choose a date range first"}>
+          <input type="checkbox" checked={compare} onChange={(event) => onCompare(event.target.checked)} disabled={!filtered} />
+          Compare with previous period
+        </label>
+        <button type="button" onClick={onReset} className="border border-line px-2.5 py-1 text-[12px] text-[#243044]">
+          Reset
+        </button>
+      </div>
+      {filtered ? (
+        <p className="mt-2 text-[12px] text-taupe">
+          Filtered: {rangeLabel}. Date filter applies to shop and retreat orders, new sign-ups, and the membership tiles. Other membership figures stay all-time.
+          {compare && previousWindow(dateWindow) ? ` Compared with ${formatWindow(previousWindow(dateWindow))}. Arrows are on shop revenue, retreats, membership tiles, and new sign-ups.` : " Comparison is off."}
+        </p>
+      ) : (
+        <p className="mt-2 text-[12px] text-taupe">Choose a date range to compare it with the previous period. Arrows then appear on shop revenue, retreats, membership tiles, and new sign-ups.</p>
+      )}
     </div>
   )
 }
 
-function Toggle({ label, pressed, onClick }: { label: string; pressed: boolean; onClick: () => void }) {
+export function MultiSelect({ label, options, selected, onChange }: { label: string; options: string[]; selected: string[]; onChange: (selected: string[]) => void }) {
+  const summary = selected.length === 0 ? "All" : `${selected.length} selected`
+  const toggle = (option: string) => {
+    onChange(selected.includes(option) ? selected.filter((item) => item !== option) : [...selected, option])
+  }
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={`border px-3 py-2 text-left text-[13px] ${pressed ? "border-[#968963] bg-[#F4F2EC] text-[#243044]" : "border-line bg-paper text-taupe"}`}
-    >
-      {pressed ? "☑" : "☐"} {label}
+    <details className="relative">
+      <summary className="cursor-pointer list-none border border-line bg-paper px-2.5 py-1 text-[12px] text-[#243044]">
+        {label}: {summary}
+      </summary>
+      <div className="absolute z-20 mt-1 max-h-64 w-64 overflow-auto border border-line bg-paper p-2 shadow-sm">
+        {options.map((option) => (
+          <label key={option} className="flex items-start gap-2 py-1 text-[12px] text-[#243044]">
+            <input type="checkbox" checked={selected.includes(option)} onChange={() => toggle(option)} className="mt-0.5" />
+            <span>{option}</span>
+          </label>
+        ))}
+      </div>
+    </details>
+  )
+}
+
+export function ResetButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="border border-line px-2.5 py-1 text-[12px] text-[#243044]">
+      Reset
     </button>
   )
 }

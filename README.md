@@ -1,6 +1,6 @@
-# Data Analysis Dashboard
+# Writers' HQ dashboard
 
-A blank analytics dashboard shell, built with React, TypeScript, and Tailwind CSS. The layout is ready for a new client analysis.
+A React dashboard for Writers' HQ membership, retreat, and customer figures. The numbers are computed in the browser from the CSV files in `frontend/data`.
 
 ## Tech Stack
 
@@ -36,9 +36,9 @@ The production files are written to `frontend/dist`.
 
 ## Deploy on Vercel
 
-Import [this repository](https://github.com/Jenith-21/Creeds_da) and set the root directory to `frontend`. The sales files are inside that folder, and the app bundles them at build time.
+Import this repository and leave the Vercel root directory as the repository root. `vercel.json` installs and builds inside `frontend`, then publishes `frontend/dist`.
 
-`frontend/vercel.json` sets the install, the build, and the output folder:
+Setting the root directory to `frontend` also works. In that case `frontend/vercel.json` is used:
 
 - Install: `npm ci`
 - Build: `npm run build`
@@ -48,13 +48,8 @@ Import [this repository](https://github.com/Jenith-21/Creeds_da) and set the roo
 
 ```
 frontend/
-├── src/
-│   ├── components/
-│   │   ├── Dashboard.tsx   # Header, navigation, and content shell
-│   │   ├── KpiCard.tsx     # KPI card
-│   │   └── ui/Card.tsx     # Card
-│   ├── assets/             # Header image and logo
-│   ├── index.css           # Design system
-│   └── lib/utils.ts
-└── public/
+├── data/          # Source CSV files, bundled at build time
+├── src/           # Dashboard
+└── vercel.json    # Used when the Vercel root directory is frontend
+vercel.json        # Used when the Vercel root directory is the repository root
 ```

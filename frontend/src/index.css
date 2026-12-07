@@ -401,3 +401,13 @@ html {
 .nav-description-scrolled.nav-description-inactive {
   color: rgba(255, 255, 255, 0.6);
 }
+
+.retreat-map.leaflet-container {
+  z-index: 0;
+  background: #e8e4d8;
+  font-family: inherit;
+}
+
+.retreat-map .leaflet-heatmap-layer {
+  pointer-events: none;
+}

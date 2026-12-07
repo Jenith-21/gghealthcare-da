@@ -23,12 +23,14 @@ export const axisTick = { fontSize: 11, fill: "#9A8B73" }
 export function Panel({
   title,
   aside,
+  badge,
   children,
   className = "",
   onClick,
 }: {
   title: string
   aside?: string
+  badge?: string
   children: ReactNode
   className?: string
   onClick?: () => void
@@ -37,19 +39,25 @@ export function Panel({
     <article onClick={onClick} className={`border border-line bg-paper px-4 py-4 sm:px-5 ${onClick ? "cursor-pointer" : ""} ${className}`}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-serif text-[20px] leading-snug text-ink sm:text-[22px]">{title}</h2>
-        {aside && <p className="text-[12px] text-taupe">{aside}</p>}
+        <div className="flex items-center gap-2">
+          {badge ? <span className="rounded-sm border border-line px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-taupe">{badge}</span> : null}
+          {aside && <p className="text-[12px] text-taupe">{aside}</p>}
+        </div>
       </div>
       {children}
     </article>
   )
 }
 
-export function Chapter({ step, title, lede, children, id }: { step?: string; title: string; lede?: string; children: ReactNode; id?: string }) {
+export function Chapter({ step, title, lede, children, id, badge }: { step?: string; title: string; lede?: string; children: ReactNode; id?: string; badge?: string }) {
   return (
     <section id={id} className="scroll-mt-28 space-y-3">
       <div className="max-w-3xl">
         {step ? <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#968963]">{step}</p> : null}
-        <h2 className={`${step ? "mt-1 " : ""}font-serif text-[26px] leading-tight text-ink`}>{title}</h2>
+        <div className={`${step ? "mt-1 " : ""}flex flex-wrap items-baseline gap-2`}>
+          <h2 className="font-serif text-[26px] leading-tight text-ink">{title}</h2>
+          {badge ? <span className="rounded-sm border border-line px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-taupe">{badge}</span> : null}
+        </div>
         {lede && <p className="mt-2 text-[15px] leading-relaxed text-[#243044]">{lede}</p>}
       </div>
       {children}
@@ -63,6 +71,7 @@ export function KpiCard({
   lines,
   caption,
   tone = "gold",
+  badge,
   onCaption,
   onClick,
 }: {
@@ -71,14 +80,18 @@ export function KpiCard({
   lines: { text: string; direction: "up" | "down" | "flat"; good?: "up" | "down" }[]
   caption: ReactNode
   tone?: "gold" | "red"
+  badge?: string
   onCaption?: () => void
   onClick?: () => void
 }) {
   const border = tone === "red" ? "border-t-[#B4453A]" : "border-t-[#968963]"
   return (
     <article onClick={onClick} className={`flex min-h-[148px] flex-col border border-line border-t-[3px] bg-paper px-3 pb-3 pt-3 ${border} ${onClick ? "cursor-pointer" : ""}`}>
-      <p className="text-[10px] font-medium uppercase leading-snug tracking-[0.08em] text-[#243044]">{label}</p>
-      <p className="mt-3 font-serif text-[20px] leading-none text-[#1A2332] xl:text-[22px]">{value}</p>
+      <div className="flex items-start justify-between gap-2">
+        <p className={`text-[10px] font-medium uppercase leading-snug tracking-[0.08em] text-[#243044] ${onClick ? "underline decoration-[#D9CDB8] underline-offset-2" : ""}`}>{label}</p>
+        {badge ? <span className="shrink-0 rounded-sm border border-line px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-taupe">{badge}</span> : null}
+      </div>
+      <p className={value.length > 40 ? "mt-3 text-[13px] leading-snug text-[#1A2332]" : "mt-3 font-serif text-[20px] leading-none text-[#1A2332] xl:text-[22px]"}>{value}</p>
       <div className="mt-2 space-y-0.5">
         {lines.map((line) => (
           <p key={line.text} className={`text-[11px] leading-snug ${deltaClass(line.direction, line.good ?? "up")}`}>
@@ -87,13 +100,15 @@ export function KpiCard({
           </p>
         ))}
       </div>
-      {onCaption ? (
-        <button type="button" className="mt-auto pt-3 text-left text-[12px] leading-snug text-[#243044] underline decoration-[#968963] underline-offset-2" onClick={(event) => { event.stopPropagation(); onCaption() }}>
-          {caption}
-        </button>
-      ) : (
-        <p className="mt-auto pt-3 text-[12px] leading-snug text-taupe">{caption}</p>
-      )}
+      {caption ? (
+        onCaption ? (
+          <button type="button" className="mt-auto pt-3 text-left text-[12px] leading-snug text-[#243044] underline decoration-[#968963] underline-offset-2" onClick={(event) => { event.stopPropagation(); onCaption() }}>
+            {caption}
+          </button>
+        ) : (
+          <p className="mt-auto pt-3 text-[12px] leading-snug text-taupe">{caption}</p>
+        )
+      ) : null}
     </article>
   )
 }
