@@ -34,7 +34,7 @@ export function PatientsTab({ dataset, range, patient, onPatient }: { dataset: D
   const [patientPayer, setPatientPayer] = useState<(typeof PAYER_FILTERS)[number]>("All")
   const [patientService, setPatientService] = useState<(typeof SERVICE_FILTERS)[number]>("All")
   const [patientStatus, setPatientStatus] = useState<(typeof STATUS_FILTERS)[number]>("All")
-  const [patientLimit, setPatientLimit] = useState<(typeof LIMITS)[number]>(50)
+  const [patientLimit, setPatientLimit] = useState<(typeof LIMITS)[number]>("all")
   const [visiblePatients, setVisiblePatients] = useState<TopPatient[]>([])
   const cohort = useMemo(() => (dataset && range ? topPatients(dataset.visits, range) : []), [dataset, range])
   const shownPatients = useMemo(() => limitTopPatients(filterTopPatients(cohort, { query: patientQuery, payer: patientPayer, service: patientService, status: patientStatus }), patientLimit), [cohort, patientQuery, patientPayer, patientService, patientStatus, patientLimit])

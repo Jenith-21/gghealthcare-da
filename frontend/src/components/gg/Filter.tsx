@@ -6,7 +6,7 @@ const FIXED = [
   { id: "y2", label: "Dec 2025 – Nov 2026", range: { start: "2025-12-01", end: "2026-11-30" } },
 ]
 
-export function GgFilter({ dataset, range, onChange, extra = [], caption }: { dataset: Dataset | null; range: Range | null; onChange: (range: Range) => void; extra?: { id: string; label: string; range: Range }[]; caption?: string }) {
+export function GgFilter({ dataset, range, onChange, extra = [], caption, sites = [], site = null, onSite }: { dataset: Dataset | null; range: Range | null; onChange: (range: Range) => void; extra?: { id: string; label: string; range: Range }[]; caption?: string; sites?: string[]; site?: string | null; onSite?: (site: string | null) => void }) {
   const presets = dataset
     ? [
         { id: "12", label: "Last 12 months", range: lastMonths(dataset.maxDate, 12) },
@@ -17,9 +17,20 @@ export function GgFilter({ dataset, range, onChange, extra = [], caption }: { da
         { id: "all", label: "All data", range: { start: dataset.minDate, end: dataset.maxDate } },
       ]
     : []
-  const captionText = caption ?? (dataset && range ? comparisonCaption(dataset.visits, range).text : "Loading the clinic export…")
+  const baseCaption = caption ?? (dataset && range ? comparisonCaption(dataset.visits, range).text : "Loading the clinic export…")
+  const captionText = site ? `${site}. ${baseCaption}` : baseCaption
+  const siteClass = (active: boolean) => `border px-2.5 py-1 text-[12px] ${active ? "border-[#8B7E57] bg-paper text-ink" : "border-line bg-transparent text-[#243044]"}`
   return (
     <div className="border-b border-line bg-cream px-4 py-3 lg:px-10">
+      {sites.length ? (
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <span className="text-[12px] text-taupe">Clinic</span>
+          <button type="button" onClick={() => onSite?.(null)} className={siteClass(!site)}>All sites</button>
+          {sites.map((name) => (
+            <button key={name} type="button" onClick={() => onSite?.(name)} className={siteClass(site === name)}>{name}</button>
+          ))}
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {presets.map((preset) => {
           const active = range?.start === preset.range.start && range?.end === preset.range.end

@@ -128,5 +128,12 @@ export function useGgDashboard() {
     write(next)
   }
 
-  return { dataset, error, tab, range, bubble: params.get("bubble") || null, patient: params.get("patient") || null, selectTab, setRange, setBubble, setPatient }
+  const setSite = (value: string | null) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set("site", value)
+    else next.delete("site")
+    write(next)
+  }
+
+  return { dataset, error, tab, range, site: params.get("site") || null, bubble: params.get("bubble") || null, patient: params.get("patient") || null, selectTab, setRange, setBubble, setPatient, setSite }
 }

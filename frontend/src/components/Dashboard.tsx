@@ -1,4 +1,4 @@
-import { useEffect, useState, type FC } from "react"
+import { useEffect, useMemo, useState, type FC } from "react"
 import { Activity, BarChart3, BookOpen, Scale, Users } from "lucide-react"
 import podDigitalLogo from "../assets/pod-digital-10-years.svg"
 import grosvenorLogo from "../assets/grosvenor-gardens-logo.png"
@@ -10,6 +10,7 @@ import { PatientsTab } from "./gg/PatientsTab"
 import { ServicesTab } from "./gg/ServicesTab"
 import { StoryTab } from "./gg/StoryTab"
 import { useGgDashboard, type TabId } from "./gg/state"
+import { clinicSites } from "../lib/gg/prepare"
 import { DEC_MAY, storyLegend, storyPrior } from "../lib/gg/story"
 
 const tabs: { id: TabId; name: string; tagline: string; icon: typeof BookOpen; title: string }[] = [
@@ -22,7 +23,13 @@ const tabs: { id: TabId; name: string; tagline: string; icon: typeof BookOpen; t
 
 export const Dashboard: FC = () => {
   const [isScrolled, setIsScrolled] = useState(false)
-  const { dataset, error, tab, range, bubble, patient, selectTab, setRange, setBubble, setPatient } = useGgDashboard()
+  const { dataset, error, tab, range, site, bubble, patient, selectTab, setRange, setBubble, setPatient, setSite } = useGgDashboard()
+  const sites = useMemo(() => (dataset ? clinicSites(dataset.visits) : []), [dataset])
+  const selectedSite = site && sites.includes(site) ? site : null
+  const scoped = useMemo(() => {
+    if (!dataset || !selectedSite) return dataset
+    return { ...dataset, visits: dataset.visits.filter((visit) => visit.site === selectedSite) }
+  }, [dataset, selectedSite])
   const current = tabs.find((item) => item.id === tab) ?? tabs[0]
 
   useEffect(() => {
@@ -78,9 +85,12 @@ export const Dashboard: FC = () => {
           </div>
         </nav>
         <GgFilter
-          dataset={dataset}
+          dataset={scoped}
           range={range}
           onChange={setRange}
+          sites={sites}
+          site={selectedSite}
+          onSite={setSite}
           extra={tab === "story" ? [{ id: "decmay", label: "Dec–May vs Dec–May", range: DEC_MAY }] : []}
           caption={tab === "story" && range ? `${storyLegend(range)}${dataset && storyPrior(range).start < dataset.minDate ? " Not enough history before this period." : ""}` : undefined}
         />
@@ -89,11 +99,11 @@ export const Dashboard: FC = () => {
       <main className="space-y-4 px-4 py-6 lg:px-10">
         <h1 className="font-serif text-[32px] leading-tight text-ink">{current.title}</h1>
         {error ? <p className="border border-line bg-paper px-4 py-6 text-sm text-ink">{error}</p> : null}
-        {tab === "story" && <StoryTab dataset={dataset} range={range} bubble={bubble} onBubble={setBubble} />}
-        {tab === "overview" && <OverviewTab dataset={dataset} range={range} />}
-        {tab === "services" && <ServicesTab dataset={dataset} range={range} />}
-        {tab === "patients" && <PatientsTab dataset={dataset} range={range} patient={patient} onPatient={setPatient} />}
-        {tab === "operations" && <OperationsTab dataset={dataset} range={range} />}
+        {tab === "story" && <StoryTab dataset={scoped} range={range} bubble={bubble} onBubble={setBubble} />}
+        {tab === "overview" && <OverviewTab dataset={scoped} range={range} />}
+        {tab === "services" && <ServicesTab dataset={scoped} range={range} />}
+        {tab === "patients" && <PatientsTab dataset={scoped} range={range} patient={patient} onPatient={setPatient} />}
+        {tab === "operations" && <OperationsTab dataset={scoped} range={range} />}
       </main>
     </div>
   )

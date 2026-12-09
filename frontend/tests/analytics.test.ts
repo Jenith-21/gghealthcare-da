@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 import { consultantTreatments, filterTopPatients, limitTopPatients, operations, overview, patientCells, patientCsv, patientDetail, patients, services, sortTopPatients, topPatients, type TopPatient } from "../src/lib/gg/analytics"
 import { itemBreakdown } from "../src/lib/gg/breakdowns"
 import { formatDay as formatVisitDay, formatPence } from "../src/lib/gg/format"
-import { buildDataset, listPrice, parseDate, previousRange, roundTo, serviceLine } from "../src/lib/gg/prepare"
+import { buildDataset, clinicSites, listPrice, parseDate, previousRange, roundTo, serviceLine } from "../src/lib/gg/prepare"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const dataset = buildDataset(
@@ -34,6 +34,13 @@ describe("acceptance window Dec 2025 – Nov 2026 vs Dec 2024 – Nov 2025", () 
     expect(view.kpis.patients.previous).toBe(2384)
     expect(roundTo(view.kpis.revenuePerAppointment.current, 1)).toBe(443.4)
     expect(roundTo(view.kpis.revenuePerAppointment.previous ?? 0, 1)).toBe(416)
+  })
+
+  it("keeps every clinic's revenue inside the dashboard total", () => {
+    const sites = clinicSites(dataset.visits)
+    expect(sites[0]).toBe("Dulwich Clinic")
+    const sum = sites.reduce((total, site) => total + overview(dataset.visits.filter((visit) => visit.site === site), range, dataset.prices).kpis.revenue.current, 0)
+    expect(Math.round(sum)).toBe(Math.round(view.kpis.revenue.current))
   })
 
   it("matches gynae initials and gynaecology revenue", () => {

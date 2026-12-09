@@ -304,6 +304,13 @@ export function inRange(date: string, range: Range): boolean {
   return date >= range.start && date <= range.end
 }
 
+/** Clinic sites, largest first. */
+export function clinicSites(rows: Visit[]): string[] {
+  const counts = new Map<string, number>()
+  for (const row of rows) counts.set(row.site, (counts.get(row.site) ?? 0) + 1)
+  return [...counts.keys()].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || a.localeCompare(b))
+}
+
 export function monthsBetween(start: string, end: string): string[] {
   const months: string[] = []
   let cursor = start.slice(0, 7)
